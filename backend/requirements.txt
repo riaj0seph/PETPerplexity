@@ -1,11 +1,49 @@
-fastapi
-uvicorn
-torch
-ultralytics
-opencv-python
-pillow
-easyocr
-transformers
-numpy
-urllib3
-python-multipart
+# PET Perplexity - Complete Requirements
+# This file contains all dependencies needed for the AI-powered bottle analysis system
+# 
+# Installation options:
+#   pip3 install -r requirements.txt           # Full installation (recommended)
+#   pip3 install -r requirements-minimal.txt  # Minimal installation
+#   python3 check_dependencies.py             # Verify installation
+#
+# For virtual environment:
+#   python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt
+
+# Core FastAPI server dependencies
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+python-multipart>=0.0.6
+
+# AI and Computer Vision
+torch>=2.0.0
+torchvision>=0.15.0
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+pillow>=10.0.0
+easyocr>=1.7.0
+transformers>=4.30.0
+scikit-image>=0.20.0
+
+# Data processing and utilities
+numpy>=1.24.0
+scipy>=1.10.0
+requests>=2.31.0
+urllib3>=2.0.0
+certifi>=2023.7.22
+
+# Image processing and ML utilities
+matplotlib>=3.7.0
+tqdm>=4.65.0
+
+# System utilities
+psutil>=5.9.0
+
+# Optional: For better performance
+# accelerate>=0.20.0  # Hugging Face model acceleration
+# optimum>=1.12.0     # Model optimization
+
+# Development and testing (optional - uncomment if needed)
+# pytest>=7.0.0
+# pytest-asyncio>=0.21.0
+# black>=23.0.0       # Code formatting
+# flake8>=6.0.0       # Linting

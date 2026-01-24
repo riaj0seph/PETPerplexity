@@ -1,0 +1,19 @@
+# Minimal requirements for PET Perplexity AI system
+# Use this if you want only the essential packages
+
+# Core FastAPI server
+fastapi>=0.104.0
+uvicorn>=0.24.0
+python-multipart>=0.0.6
+
+# AI and Computer Vision (essential)
+torch>=2.0.0
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+pillow>=10.0.0
+easyocr>=1.7.0
+transformers>=4.30.0
+
+# Data processing (essential)
+numpy>=1.24.0
+requests>=2.31.0

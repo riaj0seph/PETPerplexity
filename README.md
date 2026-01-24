@@ -22,12 +22,20 @@ The PET Perplexity application is now fully functional with complete AI integrat
 ### Step 1: Install Python Dependencies
 ```bash
 cd backend
+
+# Option 1: Install all dependencies (recommended)
 pip3 install -r requirements.txt
 
-# Or with virtual environment (recommended):
+# Option 2: Install minimal dependencies only
+pip3 install -r requirements-minimal.txt
+
+# Option 3: Use virtual environment (recommended for development)
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
+
+# Verify installation
+python3 check_dependencies.py
 ```
 
 ### Step 2: Install Node.js Dependencies
@@ -212,14 +220,36 @@ pet-perplexity/
 
 ### AI Server Issues
 ```bash
-# Check Python version
+# Check Python version (requires 3.8+)
 python3 --version
 
-# Reinstall dependencies
+# Verify all dependencies are installed
+cd backend
+python3 check_dependencies.py
+
+# Reinstall dependencies if needed
 pip3 install --upgrade -r requirements.txt
 
 # If EasyOCR fails (SSL issues)
 # System will automatically fall back to CLIP-only detection
+
+# For GPU support (optional)
+pip3 install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+```
+
+### Common Dependency Issues
+```bash
+# If torch installation fails
+pip3 install torch --no-cache-dir
+
+# If OpenCV issues on macOS
+brew install opencv
+
+# If EasyOCR has SSL certificate issues
+pip3 install --upgrade certifi urllib3
+
+# Memory issues during installation
+pip3 install --no-cache-dir -r requirements.txt
 ```
 
 ### Port Conflicts
