@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+torch
+ultralytics
+opencv-python
+pillow
+easyocr
+transformers
+numpy
