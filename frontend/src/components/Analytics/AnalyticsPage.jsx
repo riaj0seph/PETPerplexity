@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { getColorDistribution, getSizeDistribution, getMaterialDistribution, getBrandDistribution } from '../../utils/mockData';
-import { Recycle, Sparkles, Target, Zap } from 'lucide-react';
+import { Recycle, Sparkles, Target, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const COLORS = {
   clear: '#10B981',
@@ -10,42 +11,122 @@ const COLORS = {
   mixed: '#6B7280'
 };
 
-const CHART_COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'];
+const CHART_COLORS = {
+  'Clear': '#A7F3D0',      // Light green for clear bottles
+  'Light Blue': '#3B82F6', // Blue for blue bottles  
+  'Green': '#059669',      // Dark green for green bottles
+  'Brown': '#F59E0B',      // Brown for brown bottles
+  'Mixed': '#6B7280'       // Gray for mixed bottles
+};
 
 export default function AnalyticsPage({ bottles }) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20; // Show 20 bottles per page in table
+  
+  // Calculate pagination for table
+  const totalPages = Math.ceil(bottles.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentBottles = bottles.slice(startIndex, endIndex);
+  
+  const goToPage = (page) => {
+    setCurrentPage(page);
+    // Scroll to table section when changing pages
+    const tableSection = document.getElementById('table-section');
+    if (tableSection) {
+      tableSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+  
+  const goToPrevious = () => {
+    if (currentPage > 1) {
+      goToPage(currentPage - 1);
+    }
+  };
+  
+  const goToNext = () => {
+    if (currentPage < totalPages) {
+      goToPage(currentPage + 1);
+    }
+  };
+  
+  // Generate page numbers for pagination
+  const getPageNumbers = () => {
+    const pages = [];
+    const maxVisiblePages = 5;
+    
+    if (totalPages <= maxVisiblePages) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      if (currentPage <= 3) {
+        for (let i = 1; i <= 4; i++) {
+          pages.push(i);
+        }
+        pages.push('...');
+        pages.push(totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1);
+        pages.push('...');
+        for (let i = totalPages - 3; i <= totalPages; i++) {
+          pages.push(i);
+        }
+      } else {
+        pages.push(1);
+        pages.push('...');
+        for (let i = currentPage - 1; i <= currentPage + 1; i++) {
+          pages.push(i);
+        }
+        pages.push('...');
+        pages.push(totalPages);
+      }
+    }
+    
+    return pages;
+  };
+
+  // Get row background color based on bottle color
+  const getRowStyle = (color, index) => {
+    const colorMap = {
+      clear: {
+        background: (startIndex + index) % 2 === 0 
+          ? 'rgba(255, 255, 255, 0.4)' 
+          : 'rgba(248, 250, 252, 0.4)',
+        border: '2px solid rgba(156, 163, 175, 0.8)'
+      },
+      light_blue: {
+        background: (startIndex + index) % 2 === 0 
+          ? 'rgba(59, 130, 246, 0.05)' 
+          : 'rgba(59, 130, 246, 0.02)',
+        border: '2px solid rgba(59, 130, 246, 0.6)'
+      },
+      green: {
+        background: (startIndex + index) % 2 === 0 
+          ? 'rgba(16, 185, 129, 0.05)' 
+          : 'rgba(16, 185, 129, 0.02)',
+        border: '2px solid rgba(16, 185, 129, 0.6)'
+      },
+      brown: {
+        background: (startIndex + index) % 2 === 0 
+          ? 'rgba(245, 158, 11, 0.05)' 
+          : 'rgba(245, 158, 11, 0.02)',
+        border: '2px solid rgba(245, 158, 11, 0.6)'
+      },
+      mixed: {
+        background: (startIndex + index) % 2 === 0 
+          ? 'rgba(107, 114, 128, 0.05)' 
+          : 'rgba(107, 114, 128, 0.02)',
+        border: '2px solid rgba(107, 114, 128, 0.6)'
+      }
+    };
+    return colorMap[color] || colorMap.mixed;
+  };
+  
   const colorData = getColorDistribution(bottles);
   const sizeData = getSizeDistribution(bottles);
   const materialData = getMaterialDistribution(bottles);
   const brandData = getBrandDistribution(bottles);
-
-  // Mock data to match specifications
-  const mockColorData = [
-    { name: 'Clear', value: 45 },
-    { name: 'Light Blue', value: 30 },
-    { name: 'Green', value: 15 },
-    { name: 'Brown', value: 7 },
-    { name: 'Mixed', value: 3 }
-  ];
-
-  const mockSizeData = [
-    { name: '200ml', value: 12 },
-    { name: '500ml', value: 48 },
-    { name: '1L', value: 20 },
-    { name: '2L', value: 7 }
-  ];
-
-  const mockMaterialData = [
-    { name: 'PET', value: 82 },
-    { name: 'Non-PET', value: 5 }
-  ];
-
-  const mockBrandData = [
-    { name: 'Bisleri', value: 25 },
-    { name: 'Kinley', value: 18 },
-    { name: 'Aquafina', value: 15 },
-    { name: 'Coca-Cola', value: 12 },
-    { name: 'Generic', value: 17 }
-  ];
 
   const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
     const RADIAN = Math.PI / 180;
@@ -95,7 +176,7 @@ export default function AnalyticsPage({ bottles }) {
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
-                data={mockColorData}
+                data={colorData}
                 cx="50%"
                 cy="50%"
                 labelLine={false}
@@ -106,8 +187,8 @@ export default function AnalyticsPage({ bottles }) {
                 stroke="#fff"
                 strokeWidth={2}
               >
-                {mockColorData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                {colorData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={CHART_COLORS[entry.name] || '#6B7280'} />
                 ))}
               </Pie>
               <Tooltip 
@@ -129,7 +210,7 @@ export default function AnalyticsPage({ bottles }) {
             📏 Size Distribution
           </h3>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={mockSizeData}>
+            <BarChart data={sizeData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis 
                 dataKey="name" 
@@ -165,7 +246,7 @@ export default function AnalyticsPage({ bottles }) {
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
-                data={mockMaterialData}
+                data={materialData}
                 cx="50%"
                 cy="50%"
                 labelLine={false}
@@ -199,7 +280,7 @@ export default function AnalyticsPage({ bottles }) {
             🏷️ Brand Distribution
           </h3>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={mockBrandData} layout="horizontal">
+            <BarChart data={brandData} layout="horizontal">
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
               <XAxis 
                 type="number" 
@@ -232,11 +313,16 @@ export default function AnalyticsPage({ bottles }) {
       </div>
 
       {/* Detailed Table */}
-      <div className="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden relative z-10">
+      <div id="table-section" className="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden relative z-10">
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200">
-          <h3 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
-            📊 Detailed Bottle List
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
+              📊 Detailed Bottle List
+            </h3>
+            <div className="text-sm text-slate-600">
+              Showing {startIndex + 1}-{Math.min(endIndex, bottles.length)} of {bottles.length} bottles
+            </div>
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
@@ -252,41 +338,98 @@ export default function AnalyticsPage({ bottles }) {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-slate-200">
-              {bottles.slice(0, 15).map((bottle, index) => (
-                <tr key={bottle.id} className={`${index % 2 === 0 ? 'bg-slate-50/50' : 'bg-white'} hover:bg-slate-100 transition-colors duration-200`}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-800">#{bottle.id}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
-                    <div className="flex items-center">
-                      <span 
-                        className="w-3 h-3 rounded-full mr-2 border border-slate-400"
-                        style={{ backgroundColor: COLORS[bottle.color] || '#6B7280' }}
-                      ></span>
-                      <span className="capitalize font-medium">{bottle.color.replace('_', ' ')}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                      bottle.material === 'PET' 
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200' 
-                        : 'bg-red-100 text-red-800 border-red-200'
-                    }`}>
-                      {bottle.material}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{bottle.size}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{bottle.brand}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-800">{bottle.weight}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-800">{bottle.confidence}%</td>
-                </tr>
-              ))}
+              {currentBottles.map((bottle, index) => {
+                const rowStyle = getRowStyle(bottle.color, index);
+                return (
+                  <tr 
+                    key={bottle.id} 
+                    className="hover:bg-slate-100 transition-colors duration-200"
+                    style={{
+                      background: rowStyle.background,
+                      borderLeft: rowStyle.border
+                    }}
+                  >
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-800">#{bottle.id}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
+                      <div className="flex items-center">
+                        <span 
+                          className="w-4 h-4 rounded-full mr-3 border-2 border-white shadow-sm"
+                          style={{ backgroundColor: COLORS[bottle.color] || '#6B7280' }}
+                        ></span>
+                        <span className="capitalize font-medium">{bottle.color.replace('_', ' ')}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-800">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                        bottle.material === 'PET' 
+                          ? 'bg-emerald-100 text-emerald-800 border-emerald-200' 
+                          : 'bg-red-100 text-red-800 border-red-200'
+                      }`}>
+                        {bottle.material}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{bottle.size}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-800">{bottle.brand}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-800">{bottle.weight}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-800">{bottle.confidence}%</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-        {bottles.length > 15 && (
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-200">
-            <p className="text-sm text-slate-700 text-center font-medium">
-              Showing first 15 bottles of {bottles.length} total analyzed bottles
-            </p>
+        
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 bg-slate-50 border-t border-slate-200">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={goToPrevious}
+                disabled={currentPage === 1}
+                className={`inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
+                  currentPage === 1
+                    ? 'text-slate-400 cursor-not-allowed'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <ChevronLeft className="w-4 h-4 mr-1" />
+                Previous
+              </button>
+            </div>
+            
+            <div className="flex items-center gap-1">
+              {getPageNumbers().map((page, index) => (
+                <button
+                  key={index}
+                  onClick={() => typeof page === 'number' && goToPage(page)}
+                  disabled={page === '...'}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
+                    page === currentPage
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : page === '...'
+                      ? 'text-slate-400 cursor-default'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <button
+                onClick={goToNext}
+                disabled={currentPage === totalPages}
+                className={`inline-flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
+                  currentPage === totalPages
+                    ? 'text-slate-400 cursor-not-allowed'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                Next
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </button>
+            </div>
           </div>
         )}
       </div>

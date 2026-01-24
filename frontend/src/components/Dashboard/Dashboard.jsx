@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { BarChart3, FileText, Upload, Download, Recycle, ArrowDown, Sparkles, Target, Zap, Leaf, TreePine, Waves } from 'lucide-react';
+import { BarChart3, FileText, Upload, Download, Recycle, ArrowDown, Sparkles, Target, Zap } from 'lucide-react';
 import UploadPage from '../Upload/UploadPage';
 import ResultsPage from '../Results/ResultsPage';
 import AnalyticsPage from '../Analytics/AnalyticsPage';
-import { generateMockBottles, calculateStats, calculatePricing } from '../../utils/mockData';
-import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
+import ApiService from '../../services/api';
 
 export default function Dashboard() {
   const [currentPage, setCurrentPage] = useState('landing');
@@ -12,42 +11,78 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [analysisData, setAnalysisData] = useState(null);
 
-  const handleAnalyze = (imagePreviews) => {
+  const [error, setError] = useState(null);
+
+  const handleAnalyze = async (imagePreviews) => {
     setLoading(true);
+    setError(null);
 
-    setTimeout(() => {
-      const bottles = generateMockBottles(87);
-      const stats = calculateStats(bottles);
-      const pricing = calculatePricing(bottles);
+    try {
+      // Extract actual files from previews
+      const files = imagePreviews.map(preview => preview.file);
+      
+      // Call backend API
+      const response = await ApiService.analyzeImages(files);
+      
+      if (response.success) {
+        const { bottles, stats, pricing } = response.data;
+        
+        setAnalysisData({
+          bottles,
+          stats,
+          pricing,
+          imagePreviews, // Keep the image previews for display
+        });
 
-      setAnalysisData({
-        bottles,
-        stats,
-        pricing,
-        imagePreviews, // Now handling multiple images
-      });
-
-      setCurrentPage('results');
-      setActiveTab('results');
+        setCurrentPage('results');
+        setActiveTab('results');
+      } else {
+        throw new Error(response.message || 'Analysis failed');
+      }
+    } catch (error) {
+      console.error('Analysis error:', error);
+      setError(error.message || 'Failed to analyze images. Please try again.');
+    } finally {
       setLoading(false);
-    }, 2000);
+    }
   };
 
   const handleNewBatch = () => {
     setCurrentPage('upload');
     setAnalysisData(null);
+    setError(null);
   };
 
-  const handleExportCSV = () => {
-    if (analysisData) {
-      exportToCSV(analysisData.bottles, analysisData.stats);
-    }
+  // Export functions
+  const exportToCSV = () => {
+    if (!analysisData) return;
+    
+    const headers = ['ID', 'Color', 'Material', 'Size', 'Brand', 'Weight (g)', 'Confidence (%)'];
+    const csvContent = [
+      headers.join(','),
+      ...analysisData.bottles.map(bottle => [
+        bottle.id,
+        bottle.color.replace('_', ' '),
+        bottle.material,
+        bottle.size,
+        bottle.brand,
+        bottle.weight,
+        bottle.confidence
+      ].join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bottle_analysis_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
   };
 
-  const handleExportPDF = () => {
-    if (analysisData) {
-      exportToPDF(analysisData.bottles, analysisData.stats, analysisData.pricing);
-    }
+  const exportToPDF = () => {
+    if (!analysisData) return;
+    window.print();
   };
 
   const scrollToUpload = () => {
@@ -73,6 +108,21 @@ export default function Dashboard() {
           </div>
           <h2 className="text-2xl font-semibold text-slate-800 mb-3">Analyzing Images...</h2>
           <p className="text-slate-600">Processing your bottle images with AI technology</p>
+          {error && (
+            <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg max-w-md mx-auto">
+              <p className="text-red-700 font-medium">{error}</p>
+              <button
+                onClick={() => {
+                  setLoading(false);
+                  setError(null);
+                  setCurrentPage('upload');
+                }}
+                className="mt-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-200"
+              >
+                Try Again
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -93,7 +143,10 @@ export default function Dashboard() {
         <nav className="bg-white/90 backdrop-blur-sm border-b border-slate-200 sticky top-0 z-50 shadow-sm">
           <div className="max-w-7xl mx-auto px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <div className="flex items-center gap-3">
+              <button 
+                onClick={() => setCurrentPage('landing')}
+                className="flex items-center gap-3 hover:opacity-80 transition-opacity duration-200"
+              >
                 <div className="w-8 h-8 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-lg flex items-center justify-center">
                   <Recycle className="w-5 h-5 text-white" />
                 </div>
@@ -101,13 +154,6 @@ export default function Dashboard() {
                   <h1 className="text-xl font-bold text-slate-800">PET Perplexity</h1>
                   <p className="text-xs text-slate-500">Polymer Analysis System</p>
                 </div>
-              </div>
-              <button
-                onClick={scrollToUpload}
-                className="inline-flex items-center px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-lg hover:from-emerald-700 hover:to-emerald-800 transition-all duration-300 font-medium shadow-sm"
-              >
-                Get Started
-                <ArrowDown className="w-4 h-4 ml-2" />
               </button>
             </div>
           </div>
@@ -205,7 +251,10 @@ export default function Dashboard() {
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-6">
-              <div className="flex items-center gap-3">
+              <button 
+                onClick={() => setCurrentPage('landing')}
+                className="flex items-center gap-3 hover:opacity-80 transition-opacity duration-200"
+              >
                 <div className="w-8 h-8 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-lg flex items-center justify-center">
                   <Recycle className="w-5 h-5 text-white" />
                 </div>
@@ -213,7 +262,7 @@ export default function Dashboard() {
                   <h1 className="text-xl font-bold text-slate-800">PET Perplexity</h1>
                   <p className="text-xs text-slate-500">Analysis Results</p>
                 </div>
-              </div>
+              </button>
               
               {/* Professional Navigation Tabs */}
               <div className="flex space-x-1">
@@ -252,17 +301,17 @@ export default function Dashboard() {
               </button>
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={handleExportCSV}
-                  className="inline-flex items-center px-4 py-2 border border-slate-300 rounded-lg text-slate-700 bg-white hover:bg-slate-50 transition-all duration-300 text-sm font-medium shadow-sm"
+                  onClick={exportToCSV}
+                  className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all duration-300 text-sm font-medium shadow-sm"
                 >
                   <Download className="w-4 h-4 mr-2" />
                   CSV
                 </button>
                 <button
-                  onClick={handleExportPDF}
-                  className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-lg hover:from-emerald-700 hover:to-emerald-800 transition-all duration-300 text-sm font-medium shadow-sm"
+                  onClick={exportToPDF}
+                  className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-300 text-sm font-medium shadow-sm"
                 >
-                  <Download className="w-4 h-4 mr-2" />
+                  <FileText className="w-4 h-4 mr-2" />
                   PDF
                 </button>
               </div>
@@ -278,6 +327,7 @@ export default function Dashboard() {
             bottles={analysisData.bottles}
             stats={analysisData.stats}
             pricing={analysisData.pricing}
+            imagePreviews={analysisData.imagePreviews}
           />
         )}
 
