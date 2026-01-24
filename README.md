@@ -18,39 +18,83 @@ The PET Perplexity application is now fully functional with complete AI integrat
 - **Python 3.8+** (preferably 3.10 or higher)
 - **Node.js 16+** and npm
 - **Git** (if cloning from repository)
+- **Stable internet connection** (for initial AI model downloads ~2GB)
 
-### Step 1: Install Python Dependencies
+### Automated Setup (Recommended)
+
+**All Platforms (Linux/Mac/Windows with Git Bash):**
 ```bash
-cd backend
-
-# Option 1: Install all dependencies (recommended)
-pip3 install -r requirements.txt
-
-# Option 2: Install minimal dependencies only
-pip3 install -r requirements-minimal.txt
-
-# Option 3: Use virtual environment (recommended for development)
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-# Verify installation
-python3 check_dependencies.py
+# Make setup script executable and run
+chmod +x setup.sh
+./setup.sh
 ```
 
-### Step 2: Install Node.js Dependencies
-```bash
+**Windows (Command Prompt/PowerShell):**
+```cmd
+# If you don't have Git Bash, run commands manually:
+# 1. Install Python dependencies
+cd backend
+python -m pip install -r requirements.txt
+python check_dependencies.py
+
+# 2. Install Node.js dependencies  
+npm install
 cd ../frontend
 npm install
 cd ..
 ```
 
-### Step 3: Start All Servers (3 terminals needed)
+### Manual Setup
+
+#### Step 1: Install Python Dependencies
+```bash
+cd backend
+
+# Option 1: Full installation (recommended)
+pip install -r requirements.txt
+# or: python -m pip install -r requirements.txt
+
+# Option 2: Minimal installation (faster, limited features)
+pip install -r requirements-minimal.txt
+
+# Option 3: Virtual environment (recommended for development)
+python -m venv venv
+# Windows: venv\Scripts\activate
+# Linux/Mac: source venv/bin/activate
+pip install -r requirements.txt
+
+# Verify installation
+python check_dependencies.py
+```
+
+#### Step 2: Install Node.js Dependencies
+```bash
+# Backend API dependencies
+cd backend
+npm install
+
+# Frontend dependencies
+cd ../frontend
+npm install
+cd ..
+```
+
+### Starting the Application
+
+#### Option 1: Automated Start (All servers)
+```bash
+cd backend
+python start_servers.py
+# Then in another terminal:
+cd frontend && npm run dev
+```
+
+#### Option 2: Manual Start (3 terminals needed)
 
 **Terminal 1 - AI Server (Python FastAPI):**
 ```bash
 cd backend
-python3 ai_server.py
+python ai_server.py
 ```
 *Expected: AI models loading, server on http://localhost:8000*
 
@@ -66,10 +110,77 @@ node server.js
 cd frontend
 npm run dev
 ```
-*Expected: Development server on http://localhost:5174*
+*Expected: Development server on http://localhost:5173*
 
-### Step 4: Access the Application
-Open your browser: **http://localhost:5174**
+### Access the Application
+Open your browser: **http://localhost:5173**
+
+## ⚠️ Important Notes
+
+### First Run
+- **Model Downloads**: First run downloads AI models (~2GB)
+- **Internet Required**: Stable connection needed for initial setup
+- **Patience Required**: Model loading can take 5-10 minutes
+- **Disk Space**: Ensure 5GB+ free space for models and dependencies
+
+### System Requirements
+- **Minimum**: 4GB RAM, 5GB free disk space
+- **Recommended**: 8GB RAM, SSD storage
+- **GPU**: Optional, improves processing speed
+- **Network**: Required for initial model downloads
+
+## ⚠️ Troubleshooting
+
+### Common Installation Issues
+
+**Python Dependencies Fail:**
+```bash
+# Use virtual environment
+python -m venv venv
+# Windows: venv\Scripts\activate
+# Linux/Mac: source venv/bin/activate
+pip install -r requirements.txt
+```
+
+**Node.js Module Errors:**
+```bash
+cd backend
+npm cache clean --force
+npm install
+```
+
+**SSL Certificate Errors (EasyOCR):**
+```bash
+pip install --upgrade certifi urllib3
+```
+
+**Port Conflicts:**
+- AI Server: Edit `ai_server.py` to change port 8000
+- Backend API: Edit `server.js` to change port 5001
+- Frontend: Vite auto-selects next available port
+
+### Runtime Issues
+
+**AI Server Takes Long to Start:**
+- First run downloads models (~2GB)
+- Ensure stable internet connection
+- Wait for download progress to complete
+
+**"CUDA out of memory" Errors:**
+```bash
+# Force CPU-only mode
+# Windows (Command Prompt): set CUDA_VISIBLE_DEVICES=
+# Windows (PowerShell): $env:CUDA_VISIBLE_DEVICES=""
+# Linux/Mac: export CUDA_VISIBLE_DEVICES=""
+python ai_server.py
+```
+
+**No Bottles Detected:**
+- Ensure images contain clear plastic bottles
+- System correctly rejects non-bottle images
+- Check confidence threshold in `brand.py`
+
+For detailed troubleshooting, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 
 ## 🔧 System Architecture
 

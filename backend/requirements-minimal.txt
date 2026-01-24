@@ -1,19 +1,29 @@
-# Minimal requirements for PET Perplexity AI system
-# Use this if you want only the essential packages
+# PET Perplexity - Minimal Requirements
+# Faster installation with essential dependencies only
+# Some features may be limited compared to full installation
 
-# Core FastAPI server
+# Core FastAPI server dependencies
 fastapi>=0.104.0
-uvicorn>=0.24.0
+uvicorn[standard]>=0.24.0
 python-multipart>=0.0.6
 
-# AI and Computer Vision (essential)
-torch>=2.0.0
+# Essential AI dependencies (CPU-only versions)
+torch>=2.0.0 --index-url https://download.pytorch.org/whl/cpu
+torchvision>=0.15.0 --index-url https://download.pytorch.org/whl/cpu
 ultralytics>=8.0.0
-opencv-python>=4.8.0
+opencv-python-headless>=4.8.0  # Headless version (smaller)
 pillow>=10.0.0
-easyocr>=1.7.0
-transformers>=4.30.0
 
-# Data processing (essential)
+# Essential data processing
 numpy>=1.24.0
 requests>=2.31.0
+certifi>=2023.7.22
+
+# System utilities
+psutil>=5.9.0
+
+# Note: This minimal installation excludes:
+# - EasyOCR (text recognition will be limited)
+# - CLIP (brand recognition will be basic)
+# - scipy, matplotlib (some analytics features disabled)
+# - transformers (advanced AI features disabled)
