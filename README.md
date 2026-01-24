@@ -183,7 +183,7 @@ npm start      # Start production server
 - **Material Classification**: PET vs Non-PET identification
 - **Size Recognition**: 200ml, 500ml, 1L, 2L
 - **Brand Detection**: Major bottle brands
-- **Confidence Scoring**: Analysis confidence levels
+- **Confidence Scoring**: Analyse confidence levels
 
 ### Data Visualization
 - **Color Distribution**: Pie chart with bottle-specific colors
