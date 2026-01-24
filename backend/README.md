@@ -20,33 +20,118 @@ Backend API for PET Perplexity - Automated Polymer Segregator application.
 
 ## Getting Started
 
+## Getting Started
+
 ### Prerequisites
 
+- Python 3.8+ (preferably 3.10+)
 - Node.js (v16 or higher)
 - npm or yarn
+- Stable internet connection (for initial AI model downloads)
 
 ### Installation
 
-1. **Install dependencies**
+1. **Install Python dependencies**
+   ```bash
+   # Full installation (recommended)
+   pip install -r requirements.txt
+   
+   # OR minimal installation (faster, limited features)
+   pip install -r requirements-minimal.txt
+   
+   # OR with virtual environment (recommended)
+   python -m venv venv
+   # Windows: venv\Scripts\activate
+   # Linux/Mac: source venv/bin/activate
+   pip install -r requirements.txt
+   ```
+
+2. **Verify Python installation**
+   ```bash
+   python check_dependencies.py
+   ```
+
+3. **Install Node.js dependencies**
    ```bash
    npm install
    ```
 
-2. **Set up environment variables**
+4. **Set up environment variables**
    ```bash
    cp .env.example .env
    ```
    Edit `.env` file with your configuration.
 
-3. **Start development server**
-   ```bash
-   npm run dev
-   ```
+### Starting the Servers
 
-4. **Start production server**
-   ```bash
-   npm start
-   ```
+#### Option 1: Start both servers automatically
+```bash
+python start_servers.py
+```
+
+#### Option 2: Start servers manually
+
+**AI Server (Terminal 1):**
+```bash
+python ai_server.py
+```
+
+**Backend API (Terminal 2):**
+```bash
+npm run dev
+# or
+node server.js
+```
+
+### First Run Notes
+
+- **Model Downloads**: First run downloads AI models (~2GB)
+- **Patience Required**: Initial startup can take 5-10 minutes
+- **Internet Required**: Stable connection needed for model downloads
+- **Disk Space**: Ensure 5GB+ free space
+
+## Troubleshooting
+
+### Common Issues
+
+#### Python Dependencies
+```bash
+# If pip install fails
+python -m venv venv
+venv\Scripts\activate  # Windows
+source venv/bin/activate  # Linux/Mac
+pip install -r requirements.txt
+
+# If torch installation is slow
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+```
+
+#### Node.js Dependencies
+```bash
+# If npm install fails
+npm cache clean --force
+npm install
+```
+
+#### SSL Certificate Issues
+```bash
+# Update certificates
+pip install --upgrade certifi urllib3
+```
+
+#### Port Conflicts
+- AI Server: Edit `ai_server.py` to change port 8000
+- Backend API: Edit `server.js` to change port 5001
+
+#### Memory Issues
+```bash
+# Force CPU-only mode
+export CUDA_VISIBLE_DEVICES=""
+python ai_server.py
+```
+
+For detailed troubleshooting, see [../TROUBLESHOOTING.md](../TROUBLESHOOTING.md)
 
 ## API Endpoints
 
