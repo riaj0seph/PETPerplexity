@@ -1,8 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { Upload, Image, CheckCircle, AlertCircle, ArrowRight, Sparkles, Target, Zap, Recycle } from 'lucide-react';
+import { useOutletContext } from 'react-router-dom';
+import { Upload, Image, CheckCircle, AlertCircle, ArrowRight } from 'lucide-react';
 
-export default function UploadPage({ onAnalyze }) {
+export default function UploadPage() {
+  const { handleAnalyze } = useOutletContext();
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [previews, setPreviews] = useState([]);
   const [error, setError] = useState('');
@@ -10,7 +12,6 @@ export default function UploadPage({ onAnalyze }) {
   // Refs for scroll animations
   const headerRef = useRef(null);
   const uploadCardRef = useRef(null);
-  const contactRef = useRef(null);
 
   // Intersection Observer for scroll animations
   useEffect(() => {
@@ -27,7 +28,7 @@ export default function UploadPage({ onAnalyze }) {
       });
     }, observerOptions);
 
-    const elements = [headerRef.current, uploadCardRef.current, contactRef.current];
+    const elements = [headerRef.current, uploadCardRef.current];
     elements.forEach(el => {
       if (el) observer.observe(el);
     });
@@ -85,9 +86,9 @@ export default function UploadPage({ onAnalyze }) {
     multiple: true // Enable multiple file selection
   });
 
-  const handleAnalyze = () => {
+  const handleAnalyzeClick = () => {
     if (selectedFiles.length > 0 && previews.length > 0) {
-      onAnalyze(previews);
+      handleAnalyze(previews);
     }
   };
 
@@ -112,33 +113,6 @@ export default function UploadPage({ onAnalyze }) {
       </div>
 
       <div className="relative z-10 max-w-4xl mx-auto px-6 py-16">
-        {/* Professional Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12 opacity-0 translate-y-8 animate-[slideUp_0.8s_ease-out_0.2s_forwards]">
-          <div className="bg-white rounded-xl shadow-md border border-slate-200 p-6 text-center hover:shadow-lg transition-all duration-300">
-            <div className="w-12 h-12 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Sparkles className="w-6 h-6 text-white" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-3">AI-Powered Analysis</h3>
-            <p className="text-slate-600">Advanced machine learning algorithms for precise polymer identification and classification</p>
-          </div>
-          
-          <div className="bg-white rounded-xl shadow-md border border-slate-200 p-6 text-center hover:shadow-lg transition-all duration-300">
-            <div className="w-12 h-12 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Target className="w-6 h-6 text-white" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-3">Batch Processing</h3>
-            <p className="text-slate-600">Upload and analyze multiple bottle images simultaneously for efficient workflow</p>
-          </div>
-          
-          <div className="bg-white rounded-xl shadow-md border border-slate-200 p-6 text-center hover:shadow-lg transition-all duration-300">
-            <div className="w-12 h-12 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <Zap className="w-6 h-6 text-white" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-800 mb-3">Instant Results</h3>
-            <p className="text-slate-600">Get comprehensive analysis reports with detailed breakdowns and value estimates</p>
-          </div>
-        </div>
-
         {/* Professional Header */}
         <div ref={headerRef} className="text-center mb-12 opacity-0 -translate-x-8 transition-all duration-1000 ease-out">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-emerald-600 to-emerald-700 rounded-xl shadow-lg mb-6">
@@ -235,7 +209,7 @@ export default function UploadPage({ onAnalyze }) {
             {/* Analyze Button */}
             <div className="mt-8 text-center">
               <button
-                onClick={handleAnalyze}
+                onClick={handleAnalyzeClick}
                 disabled={selectedFiles.length === 0}
                 className={`inline-flex items-center px-8 py-4 rounded-xl font-semibold text-lg transition-all duration-300 ${
                   selectedFiles.length > 0
@@ -247,21 +221,6 @@ export default function UploadPage({ onAnalyze }) {
                 <ArrowRight className="w-5 h-5 ml-2" />
               </button>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Contact Section - Full Width */}
-      <div id="contact-section" ref={contactRef} className="relative z-10 mt-8 opacity-0 translate-y-8 transition-all duration-1000 ease-out">
-        <div className="max-w-full bg-white border-t border-slate-200 py-6">
-          <div className="max-w-7xl mx-auto px-6 text-center">
-            <h3 className="text-lg font-semibold text-slate-800 mb-2">Contact Us</h3>
-            <a 
-              href="mailto:petperplexity@iitism.ac.in" 
-              className="inline-flex items-center text-emerald-700 hover:text-emerald-800 font-medium transition-colors duration-200"
-            >
-              petperplexity@iitism.ac.in
-            </a>
           </div>
         </div>
       </div>

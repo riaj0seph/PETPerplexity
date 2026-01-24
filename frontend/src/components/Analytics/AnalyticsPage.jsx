@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { getColorDistribution, getSizeDistribution, getMaterialDistribution, getBrandDistribution } from '../../utils/mockData';
-import { Recycle, Sparkles, Target, Zap, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const COLORS = {
   clear: '#10B981',
@@ -19,7 +20,21 @@ const CHART_COLORS = {
   'Mixed': '#6B7280'       // Gray for mixed bottles
 };
 
-export default function AnalyticsPage({ bottles }) {
+export default function AnalyticsPage() {
+  const { analysisData } = useOutletContext();
+  
+  if (!analysisData) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <h2 className="text-2xl font-semibold text-slate-800 mb-2">No Analysis Data</h2>
+          <p className="text-slate-600">Please upload and analyze images first.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const { bottles } = analysisData;
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20; // Show 20 bottles per page in table
   

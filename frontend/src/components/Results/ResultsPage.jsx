@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Package, CheckCircle, Weight, AlertCircle, Recycle, Sparkles, Target, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useOutletContext } from 'react-router-dom';
+import { Package, CheckCircle, Weight, AlertCircle } from 'lucide-react';
 
 const StatCard = ({ icon: Icon, title, value, color = 'emerald' }) => {
   const colorClasses = {
@@ -130,7 +131,23 @@ const BottleCard = ({ bottle }) => {
   );
 };
 
-export default function ResultsPage({ bottles, stats, pricing, imagePreviews = [] }) {
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+export default function ResultsPage() {
+  const { analysisData } = useOutletContext();
+  
+  if (!analysisData) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <h2 className="text-2xl font-semibold text-slate-800 mb-2">No Analysis Data</h2>
+          <p className="text-slate-600">Please upload and analyze images first.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const { bottles, stats, pricing, imagePreviews = [] } = analysisData;
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 24; // Show 24 bottles per page as requested
   
