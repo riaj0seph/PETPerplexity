@@ -91,7 +91,7 @@ const BottleCard = ({ bottle }) => {
       ></div>
       
       <div className="flex items-center justify-between mb-3">
-        <h4 className="font-semibold">Bottle #{bottle.id}</h4>
+        <h4 className="font-semibold">Instance #{bottle.instance}</h4>
         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
           bottle.material === 'PET' 
             ? 'bg-emerald-100 text-emerald-800 border-emerald-200' 
@@ -113,6 +113,14 @@ const BottleCard = ({ bottle }) => {
         <div>Size: {bottle.size}</div>
         <div>Brand: {bottle.brand}</div>
         <div>Weight: ~{bottle.weight}g</div>
+        <div>Source: {bottle.source_image}</div>
+        
+        {/* Coordinates Display */}
+        <div className="mt-2 p-2 bg-slate-100 rounded text-xs">
+          <div className="font-medium mb-1">Coordinates:</div>
+          <div>x1: {bottle.coordinates?.x1}, y1: {bottle.coordinates?.y1}</div>
+          <div>x2: {bottle.coordinates?.x2}, y2: {bottle.coordinates?.y2}</div>
+        </div>
         
         <div className="mt-3">
           <div className="flex justify-between text-xs mb-1">
@@ -295,6 +303,32 @@ export default function ResultsPage() {
           )}
         </div>
       </div>
+
+      {/* Processed Images with Bounding Boxes */}
+      {analysisData.processed_images && analysisData.processed_images.length > 0 && (
+        <div className="bg-white rounded-xl shadow-md border border-slate-200 p-6 relative z-10">
+          <h3 className="text-xl font-semibold text-slate-800 mb-4 flex items-center gap-2">
+            📸 Processed Images with Detections
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {analysisData.processed_images.map((processedImg, index) => (
+              <div key={index} className="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                <h4 className="text-lg font-medium text-slate-800 mb-2">{processedImg.filename}</h4>
+                <div className="relative">
+                  <img
+                    src={processedImg.processed_image}
+                    alt={`Processed ${processedImg.filename}`}
+                    className="w-full rounded-lg border border-slate-300"
+                  />
+                  <div className="absolute top-2 right-2 bg-emerald-600 text-white text-xs px-2 py-1 rounded">
+                    {processedImg.detections_count} bottles detected
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Pricing Breakdown */}
       <div className="bg-white rounded-xl shadow-md border border-slate-200 p-6 relative z-10">

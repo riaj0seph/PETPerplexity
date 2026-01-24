@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { getColorDistribution, getSizeDistribution, getMaterialDistribution, getBrandDistribution } from '../../utils/mockData';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const COLORS = {
@@ -18,6 +17,67 @@ const CHART_COLORS = {
   'Green': '#059669',      // Dark green for green bottles
   'Brown': '#F59E0B',      // Brown for brown bottles
   'Mixed': '#6B7280'       // Gray for mixed bottles
+};
+
+// Distribution calculation functions
+const getColorDistribution = (bottles) => {
+  const distribution = {
+    clear: 0,
+    light_blue: 0,
+    green: 0,
+    brown: 0,
+    mixed: 0
+  };
+  
+  bottles.forEach(bottle => {
+    distribution[bottle.color] = (distribution[bottle.color] || 0) + 1;
+  });
+
+  return Object.entries(distribution).map(([name, value]) => ({
+    name: name.replace('_', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+    value,
+  }));
+};
+
+const getSizeDistribution = (bottles) => {
+  const distribution = {
+    '200ml': 0,
+    '500ml': 0,
+    '1L': 0,
+    '2L': 0
+  };
+  
+  bottles.forEach(bottle => {
+    distribution[bottle.size] = (distribution[bottle.size] || 0) + 1;
+  });
+
+  return Object.entries(distribution).map(([name, value]) => ({
+    name,
+    value,
+  }));
+};
+
+const getMaterialDistribution = (bottles) => {
+  const distribution = {};
+  bottles.forEach(bottle => {
+    distribution[bottle.material] = (distribution[bottle.material] || 0) + 1;
+  });
+
+  return Object.entries(distribution).map(([name, value]) => ({
+    name,
+    value,
+  }));
+};
+
+const getBrandDistribution = (bottles) => {
+  const distribution = {};
+  bottles.forEach(bottle => {
+    distribution[bottle.brand] = (distribution[bottle.brand] || 0) + 1;
+  });
+
+  return Object.entries(distribution)
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
 };
 
 export default function AnalyticsPage() {

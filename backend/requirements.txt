@@ -7,3 +7,5 @@ pillow
 easyocr
 transformers
 numpy
+urllib3
+python-multipart

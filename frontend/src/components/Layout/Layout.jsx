@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { BarChart3, FileText, Upload, Download, Recycle } from 'lucide-react';
-import { generateMockBottles, calculateStats, calculatePricing } from '../../utils/mockData';
 import { exportToCSV, exportToPDF } from '../../utils/exportUtils';
+import ApiService from '../../services/api';
 
 export default function Layout() {
   const [loading, setLoading] = useState(false);
@@ -10,24 +10,35 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const handleAnalyze = (imagePreviews) => {
+  const handleAnalyze = async (imagePreviews) => {
     setLoading(true);
 
-    setTimeout(() => {
-      const bottles = generateMockBottles(87);
-      const stats = calculateStats(bottles);
-      const pricing = calculatePricing(bottles);
-
-      setAnalysisData({
-        bottles,
-        stats,
-        pricing,
-        imagePreviews,
-      });
-
-      navigate('/results');
+    try {
+      // Extract files from previews
+      const files = imagePreviews.map(preview => preview.file);
+      
+      // Call the real API
+      const response = await ApiService.analyzeImages(files);
+      
+      if (response.success) {
+        setAnalysisData({
+          bottles: response.data.bottles,
+          stats: response.data.stats,
+          pricing: response.data.pricing,
+          processed_images: response.data.processed_images,
+          imagePreviews,
+        });
+        navigate('/results');
+      } else {
+        console.error('Analysis failed:', response.message);
+        // Handle error - you might want to show an error message to the user
+      }
+    } catch (error) {
+      console.error('Analysis error:', error);
+      // Handle error - you might want to show an error message to the user
+    } finally {
       setLoading(false);
-    }, 2000);
+    }
   };
 
   const handleExportCSV = () => {
