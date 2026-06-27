@@ -1,231 +1,193 @@
 # PET Perplexity Backend
 
-Backend API for PET Perplexity - Automated Polymer Segregator application.
+Backend API for PET Perplexity — automated PET plastic bottle detection and recycling valuation.
 
-## Features
+## How it works
 
-- **File Upload**: Handle multiple bottle image uploads
-- **Mock Analysis**: Simulate AI-powered bottle analysis
-- **RESTful API**: Clean API endpoints for frontend integration
-- **Error Handling**: Comprehensive error handling and validation
-- **CORS Support**: Cross-origin resource sharing for frontend integration
+Two servers run in parallel:
 
-## Tech Stack
+| Server | Port | Role |
+|--------|------|------|
+| `ai_server.py` (FastAPI) | 8000 | Runs YOLO + CLIP; returns detections |
+| `server.js` (Express) | 5001 | API gateway; handles file uploads from the frontend |
 
-- **Node.js** - Runtime environment
-- **Express.js** - Web framework
-- **Multer** - File upload handling
-- **CORS** - Cross-origin resource sharing
-- **dotenv** - Environment variable management
+**Detection pipeline per image:**
+1. YOLO v8n locates bottles (bounding boxes)
+2. CLIP classifies each crop as PET plastic / glass / aluminum
+3. OpenCV HSV analysis detects actual bottle colour (clear, green, blue, brown…)
+4. Bounding box area relative to image size determines volume estimate (200ml → 2L)
+5. CLIP zero-shot matches crop against known brands (Bisleri, Coca Cola, Pepsi…)
 
-## Getting Started
+## Prerequisites
 
-## Getting Started
+- Python 3.8+ (3.10+ recommended)
+- Node.js v16+
+- ~3 GB free disk space (for YOLO + CLIP model weights, downloaded once on first run)
+- Stable internet connection for that first run
 
-### Prerequisites
+## Installation
 
-- Python 3.8+ (preferably 3.10+)
-- Node.js (v16 or higher)
-- npm or yarn
-- Stable internet connection (for initial AI model downloads)
+### 1. Python dependencies
 
-### Installation
+```bash
+# Recommended: use a virtual environment
+python -m venv venv
+source venv/bin/activate          # Linux / Mac
+# venv\Scripts\activate           # Windows
 
-1. **Install Python dependencies**
-   ```bash
-   # Full installation (recommended)
-   pip install -r requirements.txt
-   
-   # OR minimal installation (faster, limited features)
-   pip install -r requirements-minimal.txt
-   
-   # OR with virtual environment (recommended)
-   python -m venv venv
-   # Windows: venv\Scripts\activate
-   # Linux/Mac: source venv/bin/activate
-   pip install -r requirements.txt
-   ```
+pip install -r requirements.txt
+```
 
-2. **Verify Python installation**
-   ```bash
-   python check_dependencies.py
-   ```
+### 2. Node dependencies
 
-3. **Install Node.js dependencies**
-   ```bash
-   npm install
-   ```
+```bash
+npm install
+```
 
-4. **Set up environment variables**
-   ```bash
-   cp .env.example .env
-   ```
-   Edit `.env` file with your configuration.
+### 3. Environment variables
 
-### Starting the Servers
+```bash
+cp .env.example .env
+```
 
-#### Option 1: Start both servers automatically
+The defaults in `.env.example` work for local development — no changes needed unless you're running on non-standard ports.
+
+## Starting the servers
+
+### Option A — single command (recommended)
+
 ```bash
 python start_servers.py
 ```
 
-#### Option 2: Start servers manually
+This checks that all Python dependencies are present, then starts both servers. Press `Ctrl+C` to stop both cleanly.
 
-**AI Server (Terminal 1):**
+### Option B — manual (two terminals)
+
+**Terminal 1 — AI server:**
 ```bash
 python ai_server.py
 ```
 
-**Backend API (Terminal 2):**
+**Terminal 2 — API gateway:**
 ```bash
-npm run dev
-# or
 node server.js
+# or for auto-reload during development:
+npm run dev
 ```
 
-### First Run Notes
+### First run
 
-- **Model Downloads**: First run downloads AI models (~2GB)
-- **Patience Required**: Initial startup can take 5-10 minutes
-- **Internet Required**: Stable connection needed for model downloads
-- **Disk Space**: Ensure 5GB+ free space
+YOLO (`yolov8n.pt`) and CLIP (`openai/clip-vit-base-patch32`) are downloaded automatically on first startup. This takes a few minutes and requires an internet connection. Subsequent starts are instant.
 
-## Troubleshooting
+## API reference
 
-### Common Issues
+### `GET /api/health`
 
-#### Python Dependencies
-```bash
-# If pip install fails
-python -m venv venv
-venv\Scripts\activate  # Windows
-source venv/bin/activate  # Linux/Mac
-pip install -r requirements.txt
+Returns server status.
 
-# If torch installation is slow
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-pip install -r requirements.txt
+```json
+{ "status": "healthy", "ai_models": "YOLO + CLIP" }
 ```
 
-#### Node.js Dependencies
-```bash
-# If npm install fails
-npm cache clean --force
-npm install
-```
+### `POST /api/analyze`
 
-#### SSL Certificate Issues
-```bash
-# Update certificates
-pip install --upgrade certifi urllib3
-```
+Upload one or more images for analysis.
 
-#### Port Conflicts
-- AI Server: Edit `ai_server.py` to change port 8000
-- Backend API: Edit `server.js` to change port 5001
-
-#### Memory Issues
-```bash
-# Force CPU-only mode
-export CUDA_VISIBLE_DEVICES=""
-python ai_server.py
-```
-
-For detailed troubleshooting, see [../TROUBLESHOOTING.md](../TROUBLESHOOTING.md)
-
-## API Endpoints
-
-### Health Check
-```
-GET /api/health
-```
-Returns server health status.
-
-### Analyze Bottles
-```
-POST /api/analyze
-```
-Upload and analyze bottle images.
-
-**Request:**
-- Method: POST
-- Content-Type: multipart/form-data
-- Body: Form data with 'images' field containing image files
+- **Content-Type:** `multipart/form-data`
+- **Field name:** `images`
+- **Accepted formats:** JPG, JPEG, PNG
+- **Max file size:** 10 MB per file
+- **Max files per request:** 10
 
 **Response:**
 ```json
 {
   "success": true,
-  "message": "Analysis completed successfully",
+  "message": "Analysis complete. 3 bottle(s) detected.",
   "data": {
-    "bottles": [...],
-    "stats": {...},
-    "pricing": {...}
-  },
-  "filesProcessed": 3,
-  "processingTime": 2.0
+    "bottles": [
+      {
+        "id": 1,
+        "instance": 1,
+        "brand": "Coca Cola",
+        "material": "PET",
+        "color": "brown",
+        "size": "500ml",
+        "weight": 25,
+        "confidence": 87.4,
+        "material_confidence": 91.2,
+        "coordinates": { "x1": 120, "y1": 45, "x2": 310, "y2": 420 },
+        "source_image": "photo.jpg"
+      }
+    ],
+    "stats": {
+      "totalBottles": 3,
+      "petBottles": 2,
+      "nonPetBottles": 1,
+      "totalWeight": 0.075,
+      "petRate": 66.7,
+      "grade": "D"
+    },
+    "pricing": {
+      "clearWeight": 0.02,
+      "coloredWeight": 0.055,
+      "clearValue": 0.9,
+      "coloredValue": 1.76,
+      "totalValue": 2.66
+    },
+    "processed_images": [
+      {
+        "filename": "photo.jpg",
+        "processed_image": "data:image/jpeg;base64,...",
+        "detections_count": 3
+      }
+    ],
+    "images_processed": 1,
+    "total_detections": 3
+  }
 }
 ```
 
-## File Upload Specifications
+Pricing rates: ₹45/kg for clear PET, ₹32/kg for coloured PET.
 
-- **Supported formats**: JPG, JPEG, PNG
-- **Maximum file size**: 10MB per file
-- **Maximum files**: 10 files per request
-- **Upload directory**: `uploads/` (created automatically)
+## Project structure
 
-## Development
-
-### Project Structure
 ```
 backend/
-├── server.js          # Main server file
-├── package.json       # Dependencies and scripts
-├── .env.example       # Environment variables template
-├── uploads/           # File upload directory
-└── README.md          # This file
+├── ai_server.py        # FastAPI server — detection logic & response shaping
+├── brand.py            # YOLO + CLIP + OpenCV detection (material, colour, size, brand)
+├── server.js           # Express API gateway — file upload & forwarding
+├── start_servers.py    # Convenience script to start both servers
+├── requirements.txt    # Python dependencies
+├── package.json        # Node dependencies
+├── .env.example        # Environment variable template
+└── uploads/            # Temporary upload directory (auto-created)
 ```
 
-### Adding New Features
+## Troubleshooting
 
-1. **Database Integration**: Add MongoDB/PostgreSQL for data persistence
-2. **AI Model Integration**: Connect to actual AI model for bottle analysis
-3. **Authentication**: Add user authentication and authorization
-4. **Rate Limiting**: Implement API rate limiting
-5. **Logging**: Add comprehensive logging system
+### Python packages fail to install
 
-## Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `PORT` | Server port | 5000 |
-| `MAX_FILE_SIZE` | Maximum file size in bytes | 10485760 |
-| `FRONTEND_URL` | Frontend URL for CORS | http://localhost:5173 |
-
-## Error Handling
-
-The API returns consistent error responses:
-
-```json
-{
-  "error": "Error type",
-  "message": "Detailed error message"
-}
+```bash
+# CPU-only PyTorch (faster to download, sufficient for most hardware)
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
 ```
 
-Common HTTP status codes:
-- `200` - Success
-- `400` - Bad Request (validation errors)
-- `404` - Not Found
-- `500` - Internal Server Error
+### Port already in use
 
-## Future Enhancements
+- AI server port: change the last line of `ai_server.py` (`port=8000`)
+- Gateway port: change `PORT` in `.env`
 
-- [ ] Database integration for data persistence
-- [ ] Real AI model integration
-- [ ] User authentication system
-- [ ] API rate limiting
-- [ ] Comprehensive logging
-- [ ] Unit and integration tests
-- [ ] Docker containerization
-- [ ] API documentation with Swagger
+### Force CPU mode (suppress CUDA errors)
+
+```bash
+CUDA_VISIBLE_DEVICES="" python ai_server.py
+```
+
+### Node packages fail
+
+```bash
+npm cache clean --force && npm install
+```

@@ -17,7 +17,6 @@ def check_requirements():
         import torch
         import ultralytics
         import cv2
-        import easyocr
         import transformers
         import fastapi
         import uvicorn
@@ -26,7 +25,6 @@ def check_requirements():
     except ImportError as e:
         print(f"❌ Missing Python dependency: {e}")
         print("Please install requirements: pip install -r requirements.txt")
-        print("Or run dependency checker: python check_dependencies.py")
         return False
 
 def start_ai_server():
